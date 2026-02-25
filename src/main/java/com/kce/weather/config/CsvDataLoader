@@ -1,0 +1,61 @@
+package com.kce.weather.config;
+
+import com.kce.weather.entity.WeatherRecord;
+import com.kce.weather.repository.WeatherRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.boot.CommandLineRunner;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.stereotype.Component;
+
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+
+@Component
+@RequiredArgsConstructor
+public class CsvDataLoader implements CommandLineRunner {
+
+    private final WeatherRepository repository;
+
+    @Override
+    public void run(String... args) throws Exception {
+
+        if (repository.count() > 0) {
+            return;
+        }
+
+        ClassPathResource resource =
+                new ClassPathResource("weather-data.csv");
+
+        BufferedReader reader =
+                new BufferedReader(
+                        new InputStreamReader(resource.getInputStream()));
+
+        String line;
+        reader.readLine(); // skip header
+
+        List<WeatherRecord> batch = new ArrayList<>();
+
+        while ((line = reader.readLine()) != null) {
+
+            String[] data = line.split(",");
+
+            WeatherRecord record = WeatherRecord.builder()
+                    .recordDate(LocalDate.parse(data[0]))
+                    .temperature(Double.parseDouble(data[1]))
+                    .humidity(Double.parseDouble(data[2]))
+                    .pressure(Double.parseDouble(data[3]))
+                    .heatIndex(Double.parseDouble(data[4]))
+                    .weatherCondition(data[5])
+                    .build();
+
+            batch.add(record);
+        }
+
+        repository.saveAll(batch);
+
+        System.out.println("CSV Loaded Successfully");
+    }
+}
